@@ -52,6 +52,8 @@ class FileAccess;
 // Design principles:
 // - Vulkan structs are zero-initialized and fields not requiring a non-zero value are omitted (except in cases where expresivity reasons apply).
 class RenderingDeviceDriverVulkan : public RenderingDeviceDriver {
+	friend class DLSSBackendVulkan; // NVIDIA DLSS records on our command buffers, with our textures: dlss_vulkan.cpp.
+
 	/*****************/
 	/**** GENERIC ****/
 	/*****************/

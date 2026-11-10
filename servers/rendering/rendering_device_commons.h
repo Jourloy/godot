@@ -1036,6 +1036,7 @@ public:
 		SUPPORTS_RAY_QUERY,
 		SUPPORTS_RAYTRACING_PIPELINE,
 		SUPPORTS_HDR_OUTPUT,
+		SUPPORTS_DLSS, // NVIDIA DLSS can run here (built with dlss_sdk_path, an RTX card): VIEWPORT_SCALING_3D_MODE_DLSS works.
 	};
 
 	enum SubgroupOperations {

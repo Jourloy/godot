@@ -198,6 +198,7 @@ opts.Add(BoolVariable("vulkan", "Enable the Vulkan rendering driver", True))
 opts.Add(BoolVariable("opengl3", "Enable the OpenGL/GLES3 rendering driver", True))
 opts.Add(BoolVariable("d3d12", "Enable the Direct3D 12 rendering driver on supported platforms", False))
 opts.Add(BoolVariable("metal", "Enable the Metal rendering driver on supported platforms (Apple arm64 only)", False))
+opts.Add("dlss_sdk_path", "Path to NVIDIA's DLSS SDK (github.com/NVIDIA/DLSS): builds NVIDIA DLSS in where given", "")
 opts.Add(BoolVariable("use_volk", "Use the volk library to load the Vulkan loader dynamically", True))
 opts.Add(BoolVariable("accesskit", "Enable the AccessKit driver for screen reader support", True))
 opts.Add(BoolVariable("angle", "Enable the ANGLE rendering driver for OpenGL ES 3.0 on supported platforms", True))
@@ -699,6 +700,26 @@ if env["scu_build"]:
 # Must happen after the flags' definition, as configure is when most flags
 # are actually handled to change compile options, etc.
 detect.configure(env)
+
+# NVIDIA DLSS: the SDK is NVIDIA's (not ours to redistribute), so it's never in the tree: it comes from a path given
+# at build time, and without one the engine builds as ever. The NGX loader is linked statically; the DLSS library
+# itself (nvngx_dlss.dll, libnvidia-ngx-dlss.so.*) ships next to the game and is found at runtime.
+if env["dlss_sdk_path"] != "":
+    dlss_sdk = env["dlss_sdk_path"].replace("\\", "/")
+    if not os.path.exists(dlss_sdk + "/include/nvsdk_ngx.h"):
+        print_error(f'No DLSS SDK at "{dlss_sdk}" (dlss_sdk_path).')
+        Exit(255)
+    if env["platform"] == "windows" and env["arch"] == "x86_64" and env.msvc:
+        env.Append(LIBPATH=[dlss_sdk + "/lib/Windows_x86_64/x64"])
+        env.Append(LINKFLAGS=["nvsdk_ngx_s.lib" if env["use_static_cpp"] else "nvsdk_ngx_d.lib"])
+    elif env["platform"] == "linuxbsd" and env["arch"] == "x86_64":
+        env.Append(LIBPATH=[dlss_sdk + "/lib/Linux_x86_64"])
+        env.Append(LIBS=["nvsdk_ngx", "dl"])
+    else:
+        print_error("DLSS is only built for Windows x86_64 (MSVC) and Linux x86_64.")
+        Exit(255)
+    env.Append(CPPDEFINES=["DLSS_ENABLED"])
+    env.Prepend(CPPPATH=[dlss_sdk + "/include"])
 
 platform_string = env["platform"]
 if env.get("simulator"):

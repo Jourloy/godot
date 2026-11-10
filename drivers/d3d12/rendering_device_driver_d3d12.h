@@ -59,6 +59,8 @@ struct IDXGISwapChain3;
 // Design principles:
 // - D3D12 structs are zero-initialized and fields not requiring a non-zero value are omitted (except in cases where expresivity reasons apply).
 class RenderingDeviceDriverD3D12 : public RenderingDeviceDriver {
+	friend class DLSSBackendD3D12; // NVIDIA DLSS records on our command lists, with our textures: dlss_d3d12.cpp.
+
 	/*****************/
 	/**** GENERIC ****/
 	/*****************/

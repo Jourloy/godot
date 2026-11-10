@@ -2847,6 +2847,9 @@
 		<constant name="SUPPORTS_HDR_OUTPUT" value="13" enum="Features">
 			Support for high dynamic range (HDR) output.
 		</constant>
+		<constant name="SUPPORTS_DLSS" value="14" enum="Features">
+			NVIDIA DLSS can run on this device: [constant Viewport.SCALING_3D_MODE_DLSS] works. Only in an engine built with [code]dlss_sdk_path[/code], on an NVIDIA RTX GPU with [code]nvngx_dlss[/code] next to the executable.
+		</constant>
 		<constant name="LIMIT_MAX_BOUND_UNIFORM_SETS" value="0" enum="Limit">
 			Maximum number of uniform sets that can be bound at a given time.
 		</constant>

@@ -44,6 +44,10 @@
 
 #include <vk_enum_string_helper.h>
 
+#ifdef DLSS_ENABLED
+#include <nvsdk_ngx_vk.h>
+#endif
+
 #if defined(VK_TRACK_DRIVER_MEMORY)
 /*************************************************/
 // Driver memory tracking
@@ -442,6 +446,24 @@ Error RenderingContextDriverVulkan::_initialize_instance_extensions() {
 
 	// This extension allows us to use colorspaces other than SRGB.
 	_register_requested_instance_extension(VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME, false);
+
+#ifdef DLSS_ENABLED
+	{
+		// What NVIDIA DLSS (NGX) needs of the instance: asked for, never required.
+		unsigned int instance_count = 0;
+		unsigned int device_count = 0;
+		const char **instance_names = nullptr;
+		const char **device_names = nullptr;
+		if (NVSDK_NGX_SUCCEED(NVSDK_NGX_VULKAN_RequiredExtensions(&instance_count, &instance_names, &device_count, &device_names))) {
+			for (unsigned int i = 0; i < instance_count; i++) {
+				const CharString name = instance_names[i];
+				if (!requested_instance_extensions.has(name)) {
+					_register_requested_instance_extension(name, false);
+				}
+			}
+		}
+	}
+#endif
 
 #if defined(USE_VOLK) && (defined(MACOS_ENABLED) || defined(IOS_ENABLED))
 	_register_requested_instance_extension(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME, true);

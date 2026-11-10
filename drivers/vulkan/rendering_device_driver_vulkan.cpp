@@ -30,6 +30,10 @@
 
 #include "rendering_device_driver_vulkan.h"
 
+#ifdef DLSS_ENABLED
+#include <nvsdk_ngx_vk.h>
+#endif
+
 #include "core/config/engine.h"
 #include "core/config/project_settings.h"
 #include "core/os/os.h"
@@ -616,6 +620,24 @@ Error RenderingDeviceDriverVulkan::_initialize_device_extensions() {
 	}
 
 	_register_requested_device_extension(VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME, false);
+
+#ifdef DLSS_ENABLED
+	{
+		// What NVIDIA DLSS (NGX) needs of the device, where it's there (an NVIDIA GPU): asked for, never required.
+		unsigned int instance_count = 0;
+		unsigned int device_count = 0;
+		const char **instance_names = nullptr;
+		const char **device_names = nullptr;
+		if (NVSDK_NGX_SUCCEED(NVSDK_NGX_VULKAN_RequiredExtensions(&instance_count, &instance_names, &device_count, &device_names))) {
+			for (unsigned int i = 0; i < device_count; i++) {
+				const CharString name = device_names[i];
+				if (!requested_device_extensions.has(name)) {
+					_register_requested_device_extension(name, false);
+				}
+			}
+		}
+	}
+#endif
 
 	uint32_t device_extension_count = 0;
 	VkResult err = vkEnumerateDeviceExtensionProperties(physical_device, nullptr, &device_extension_count, nullptr);

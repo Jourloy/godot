@@ -39,6 +39,7 @@
 #include "core/os/os.h"
 #include "core/profiling/profiling.h"
 #include "core/templates/fixed_vector.h"
+#include "servers/rendering/renderer_rd/effects/dlss.h"
 #include "servers/rendering/renderer_rd/effects/ffx/ffx_common.h"
 #include "servers/rendering/rendering_device_binds.h"
 #include "servers/rendering/rendering_shader_container.h"
@@ -8712,6 +8713,12 @@ void RenderingDevice::capture_timestamp(const String &p_name) {
 	frames[frame].timestamp_count++;
 }
 
+RDD::TextureID RenderingDevice::texture_get_driver_id(RID p_texture) {
+	Texture *tex = texture_owner.get_or_null(p_texture);
+	ERR_FAIL_NULL_V(tex, RDD::TextureID());
+	return tex->driver_id;
+}
+
 uint64_t RenderingDevice::get_driver_resource(DriverResource p_resource, RID p_rid, uint64_t p_index) {
 	ERR_RENDER_THREAD_GUARD_V(0);
 
@@ -9044,6 +9051,14 @@ bool RenderingDevice::has_feature(const Features p_feature) const {
 			const RDD::FragmentShadingRateCapabilities &fsr_capabilities = driver->get_fragment_shading_rate_capabilities();
 			const RDD::FragmentDensityMapCapabilities &fdm_capabilities = driver->get_fragment_density_map_capabilities();
 			return fsr_capabilities.attachment_supported || fdm_capabilities.attachment_supported;
+		}
+		case SUPPORTS_DLSS: {
+#ifdef DLSS_ENABLED
+			// Only the main device runs DLSS (its NGX is made with it).
+			return this == RenderingDevice::get_singleton() && RendererRD::DLSSEffect::is_supported();
+#else
+			return false;
+#endif
 		}
 		default:
 			return driver->has_feature(p_feature);
@@ -9771,6 +9786,7 @@ void RenderingDevice::_bind_methods() {
 	BIND_ENUM_CONSTANT(SUPPORTS_RAY_QUERY);
 	BIND_ENUM_CONSTANT(SUPPORTS_RAYTRACING_PIPELINE);
 	BIND_ENUM_CONSTANT(SUPPORTS_HDR_OUTPUT);
+	BIND_ENUM_CONSTANT(SUPPORTS_DLSS);
 
 	BIND_ENUM_CONSTANT(LIMIT_MAX_BOUND_UNIFORM_SETS);
 	BIND_ENUM_CONSTANT(LIMIT_MAX_FRAMEBUFFER_COLOR_ATTACHMENTS);
