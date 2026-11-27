@@ -129,6 +129,7 @@ public:
 
 	void *create(RDD::CommandBufferID p_command_buffer, const CreateParams &p_params) override {
 		CommandBufferInfo *cmd_buf_info = (CommandBufferInfo *)p_command_buffer.id;
+		RendererRD::DLSSNGXInfo::apply_preset_hints(parameters);
 		NVSDK_NGX_DLSS_Create_Params create_params = RendererRD::DLSSNGXInfo::create_params(p_params.input_size, p_params.output_size);
 		NVSDK_NGX_Handle *handle = nullptr;
 		NVSDK_NGX_Result result = NGX_D3D12_CREATE_DLSS_EXT(cmd_buf_info->cmd_list.Get(), 1, 1, &handle, parameters, &create_params);
@@ -146,6 +147,9 @@ public:
 		transition(cmd_buf_info, p_params.color, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
 		transition(cmd_buf_info, p_params.depth, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
 		transition(cmd_buf_info, p_params.motion, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+		if (p_params.reactive.id != 0) {
+			transition(cmd_buf_info, p_params.reactive, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+		}
 		transition(cmd_buf_info, p_params.output, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 		if (!driver->barrier_capabilities.enhanced_barriers_supported) {
 			driver->_resource_transitions_flush(cmd_buf_info);
@@ -156,6 +160,7 @@ public:
 		eval.Feature.pInOutput = resource(p_params.output);
 		eval.pInDepth = resource(p_params.depth);
 		eval.pInMotionVectors = resource(p_params.motion);
+		eval.pInBiasCurrentColorMask = p_params.reactive.id != 0 ? resource(p_params.reactive) : nullptr;
 		eval.InJitterOffsetX = p_params.jitter.x;
 		eval.InJitterOffsetY = p_params.jitter.y;
 		eval.InRenderSubrectDimensions.Width = p_params.input_size.width;

@@ -2357,6 +2357,10 @@ void RendererSceneCull::_light_instance_setup_directional_shadow(int p_shadow_in
 			cull.shadows[p_shadow_index].cascades[i].zfar = z_max - z_min_cam;
 			cull.shadows[p_shadow_index].cascades[i].split = distances[i + 1];
 			cull.shadows[p_shadow_index].cascades[i].shadow_texel_size = radius * 2.0 / texture_size;
+			const float distant_min_texels = GLOBAL_GET_CACHED(float, "rendering/lights_and_shadows/directional_shadow/distant_cascade_min_texels");
+			cull.shadows[p_shadow_index].cascades[i].min_caster_size = (splits > 2 && i >= 2 && distant_min_texels > 0.0f)
+					? cull.shadows[p_shadow_index].cascades[i].shadow_texel_size * distant_min_texels * (i >= 3 ? 1.5f : 1.0f)
+					: 0.0f;
 			cull.shadows[p_shadow_index].cascades[i].bias_scale = (z_max - z_min_cam);
 			cull.shadows[p_shadow_index].cascades[i].range_begin = z_max - z_vec.dot(p_cam_transform.origin);
 			cull.shadows[p_shadow_index].cascades[i].uv_scale = uv_scale;
@@ -3239,6 +3243,10 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 
 			for (uint32_t j = 0; j < cull_data.cull->shadow_count; j++) {
 				for (uint32_t k = 0; k < cull_data.cull->shadows[j].cascade_count; k++) {
+					const real_t min_caster_size = cull_data.cull->shadows[j].cascades[k].min_caster_size;
+					if (min_caster_size > 0.0f && cull_data.scenario->instance_aabbs[i].max_extent() < min_caster_size) {
+						continue;
+					}
 					if (!light_culler->cull_directional_light(cull_data.scenario->instance_aabbs[i], j, k)) { // pass the cascade index
 						continue;
 					}

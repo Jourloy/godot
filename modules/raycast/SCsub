@@ -5,6 +5,17 @@ Import("env")
 Import("env_modules")
 
 env_raycast = env_modules.Clone()
+if env.get("use_avx2") and env["arch"] == "x86_64":
+    # Bundled Embree only compiles its SSE2/SSE4.2 target units (`common/simd/sse.cpp`).
+    if env.msvc:
+        if "/arch:AVX2" in env_raycast["CCFLAGS"]:
+            env_raycast["CCFLAGS"].remove("/arch:AVX2")
+            env_raycast.Append(CCFLAGS=["/d2archSSE42"])
+    else:
+        for flag in ["-mavx2", "-mfma", "-mf16c", "-mbmi", "-mlzcnt"]:
+            if flag in env_raycast["CCFLAGS"]:
+                env_raycast["CCFLAGS"].remove(flag)
+        env_raycast.Append(CCFLAGS=["-msse4.2", "-mpopcnt"])
 
 # Thirdparty source files
 

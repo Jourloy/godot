@@ -9,7 +9,7 @@ on:
 env:
   SCONS_FLAGS: >-
     production=yes
-    lto=none
+    profile=rugs_template.py
     module_mono_enabled=yes
     module_text_server_fb_enabled=yes
 
@@ -21,7 +21,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [template_debug, template_release]
+        include:
+          - target: template_debug
+            lto: none
+          - target: template_release
+            lto: full
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/godot-deps
@@ -35,7 +39,7 @@ jobs:
         with:
           platform: windows
           target: ${{ matrix.target }}
-          scons-flags: ${{ env.SCONS_FLAGS }} arch=x86_64 d3d12=yes angle=yes accesskit=yes
+          scons-flags: ${{ env.SCONS_FLAGS }} lto=${{ matrix.lto }} use_avx2=yes arch=x86_64 d3d12=yes angle=yes accesskit=yes
       - name: Name like the official templates
         shell: bash
         run: |
@@ -57,7 +61,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [template_debug, template_release]
+        include:
+          - target: template_debug
+            lto: none
+          - target: template_release
+            lto: full
     steps:
       - uses: actions/checkout@v7
       - name: Linux dependencies
@@ -71,7 +79,7 @@ jobs:
         with:
           platform: linuxbsd
           target: ${{ matrix.target }}
-          scons-flags: ${{ env.SCONS_FLAGS }} arch=x86_64 accesskit=yes
+          scons-flags: ${{ env.SCONS_FLAGS }} lto=${{ matrix.lto }} use_avx2=yes arch=x86_64 accesskit=yes
       - name: Name like the official templates
         run: |
           kind=${{ matrix.target }}; kind=${kind#template_}
@@ -93,7 +101,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [template_debug, template_release]
+        include:
+          - target: template_debug
+            lto: none
+          - target: template_release
+            lto: thin
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/godot-deps
@@ -106,12 +118,12 @@ jobs:
         with:
           platform: macos
           target: ${{ matrix.target }}
-          scons-flags: ${{ env.SCONS_FLAGS }} arch=x86_64 vulkan=yes angle=yes accesskit=yes
+          scons-flags: ${{ env.SCONS_FLAGS }} lto=${{ matrix.lto }} arch=x86_64 vulkan=yes angle=yes accesskit=yes
       - uses: ./.github/actions/godot-build
         with:
           platform: macos
           target: ${{ matrix.target }}
-          scons-flags: ${{ env.SCONS_FLAGS }} arch=arm64 vulkan=yes angle=yes accesskit=yes
+          scons-flags: ${{ env.SCONS_FLAGS }} lto=${{ matrix.lto }} arch=arm64 vulkan=yes angle=yes accesskit=yes
       - name: Universal binary
         run: |
           kind=${{ matrix.target }}; kind=${kind#template_}

@@ -38,6 +38,7 @@
 #include "editor/editor_node.h"
 #include "scene/3d/label_3d.h"
 #include "scene/3d/sprite_3d.h"
+#include "scene/resources/shader.h"
 #include "servers/rendering/renderer_rd/renderer_scene_render_rd.h"
 #include "servers/rendering/renderer_rd/storage_rd/material_storage.h"
 #include "servers/rendering/rendering_shader_container.h"
@@ -283,6 +284,20 @@ Ref<Resource> ShaderBakerExportPlugin::_customize_resource(const Ref<Resource> &
 		RID material_rid = material->get_rid();
 		if (material_rid.is_valid()) {
 			RendererRD::MaterialStorage::ShaderData *shader_data = singleton->material_get_shader_data(material_rid);
+			if (shader_data != nullptr) {
+				Pair<ShaderRD *, RID> shader_version_pair = shader_data->get_native_shader_and_version();
+				if (shader_version_pair.first != nullptr) {
+					_customize_shader_version(shader_version_pair.first, shader_version_pair.second);
+				}
+			}
+		}
+	}
+
+	Ref<Shader> shader = p_resource;
+	if (shader.is_valid()) {
+		RID shader_rid = shader->get_rid();
+		if (shader_rid.is_valid()) {
+			RendererRD::MaterialStorage::ShaderData *shader_data = singleton->shader_get_data(shader_rid);
 			if (shader_data != nullptr) {
 				Pair<ShaderRD *, RID> shader_version_pair = shader_data->get_native_shader_and_version();
 				if (shader_version_pair.first != nullptr) {

@@ -208,6 +208,9 @@ public:
 			bounds[4] = p_aabb.position.y + p_aabb.size.y;
 			bounds[5] = p_aabb.position.z + p_aabb.size.z;
 		}
+		_ALWAYS_INLINE_ real_t max_extent() const {
+			return MAX(bounds[3] - bounds[0], MAX(bounds[4] - bounds[1], bounds[5] - bounds[2]));
+		}
 		_ALWAYS_INLINE_ bool in_frustum(const Frustum &p_frustum) const {
 			// This is not a full SAT check and the possibility of false positives exist,
 			// but the tradeoff vs performance is still very good.
@@ -1098,6 +1101,7 @@ public:
 				real_t zfar;
 				real_t split;
 				real_t shadow_texel_size;
+				real_t min_caster_size = 0.0f;
 				real_t bias_scale;
 				real_t range_begin;
 				Vector2 uv_scale;

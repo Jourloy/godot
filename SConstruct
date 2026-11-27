@@ -191,6 +191,7 @@ opts.Add(BoolVariable("deprecated", "Enable compatibility code for deprecated an
 opts.Add(
     EnumVariable("precision", "Set the floating-point precision level", "single", ["single", "double"], ignorecase=2)
 )
+opts.Add(BoolVariable("use_avx2", "Enable AVX2, FMA, F16C, BMI1, and LZCNT instructions on x86_64", False))
 opts.Add(BoolVariable("minizip", "Enable ZIP archive support using minizip", True))
 opts.Add(BoolVariable("brotli", "Enable Brotli for decompression and WOFF2 fonts support", True))
 opts.Add(BoolVariable("xaudio2", "Enable the XAudio2 audio driver on supported platforms", False))
@@ -815,10 +816,13 @@ elif env.msvc:
 
 # Set x86 CPU instruction sets to use by the compiler's autovectorization.
 if env["arch"] == "x86_64":
-    # On 64-bit x86, enable SSE 4.2 and prior instruction sets (SSE3/SSSE3/SSE4/SSE4.1) to improve performance.
-    # This is supported on most CPUs released after 2009-2011 (Intel Nehalem, AMD Bulldozer).
-    # AVX and AVX2 aren't enabled because they aren't available on more recent low-end Intel CPUs.
-    if env.msvc and not methods.using_clang(env):
+    if env["use_avx2"]:
+        if env.msvc:
+            env.Append(CCFLAGS=["/arch:AVX2"])
+            env.AppendUnique(CPPDEFINES=["__SSE3__", "__SSSE3__", "__SSE4_1__", "__SSE4_2__"])
+        else:
+            env.Append(CCFLAGS=["-mavx2", "-mfma", "-mf16c", "-mbmi", "-mlzcnt"])
+    elif env.msvc and not methods.using_clang(env):
         # https://stackoverflow.com/questions/64053597/how-do-i-enable-sse4-1-and-sse3-but-not-avx-in-msvc/69328426
         env.Append(CCFLAGS=["/d2archSSE42"])
     else:

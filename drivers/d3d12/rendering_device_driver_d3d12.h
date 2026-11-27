@@ -737,6 +737,27 @@ public:
 
 	// ----- CACHE -----
 
+private:
+	struct PipelineCacheHeader {
+		uint32_t magic = 0;
+		uint32_t data_size = 0;
+		uint32_t data_hash = 0;
+		uint32_t vendor_id = 0;
+		uint32_t device_id = 0;
+		uint32_t subsys_id = 0;
+		uint32_t revision = 0;
+		uint32_t version_hash = 0;
+	};
+
+	struct PipelinesCache {
+		BinaryMutex mutex;
+		Microsoft::WRL::ComPtr<ID3D12PipelineLibrary1> library;
+		Vector<uint8_t> initial_blob;
+		PipelineCacheHeader header;
+	} pipelines_cache;
+	static int caching_instance_count;
+
+public:
 	virtual bool pipeline_cache_create(const Vector<uint8_t> &p_data) override final;
 	virtual void pipeline_cache_free() override final;
 	virtual size_t pipeline_cache_query_size() override final;

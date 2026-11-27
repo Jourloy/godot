@@ -190,8 +190,9 @@ void RenderSceneBuffersRD::configure(const RenderSceneBuffersConfiguration *p_co
 
 	// Create our color buffer.
 	const bool resolve_target = msaa_3d != RSE::VIEWPORT_MSAA_DISABLED;
+	const bool temporal_upscale = RSE::scaling_3d_mode_type(scaling_3d_mode) == RSE::VIEWPORT_SCALING_3D_TYPE_TEMPORAL;
 	uint32_t color_texture_usage_bits = get_color_usage_bits(resolve_target, false, can_be_storage);
-	if (fsr_auto_generate_reactive) {
+	if (fsr_auto_generate_reactive && temporal_upscale) {
 		// We need to copy the color texture if we have to record opaque-only color
 		color_texture_usage_bits |= RD::TEXTURE_USAGE_CAN_COPY_FROM_BIT;
 	}

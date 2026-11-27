@@ -55,6 +55,7 @@ public:
 		RDD::TextureID color;
 		RDD::TextureID depth; // R32F, reversed Z.
 		RDD::TextureID motion; // RG16F, render pixels, to where it was the frame before.
+		RDD::TextureID reactive; // Optional R8_UNORM current-color bias mask (0 when unused).
 		RDD::TextureID output;
 		Size2i input_size;
 		Size2i output_size;
@@ -91,6 +92,7 @@ struct DLSSContext {
 	bool fresh = true;
 	RID motion;
 	RID depth;
+	RID reactive;
 
 	~DLSSContext();
 };
@@ -105,6 +107,7 @@ public:
 
 	struct Parameters {
 		RID color;
+		RID opaque_only;
 		RID depth;
 		RID velocity;
 		RID output;
@@ -136,6 +139,7 @@ private:
 	DlssPrepareShaderRD prepare_shader;
 	RID shader_version;
 	RID pipeline;
+	RID pipeline_reactive;
 	PagedAllocator<CallbackArgs, true, 16> args_allocator;
 
 	static void callback(RDD *p_driver, RDD::CommandBufferID p_command_buffer, CallbackArgs *p_args);

@@ -3298,6 +3298,9 @@ Error Main::setup2(bool p_show_boot_logo) {
 		}
 
 #ifdef TOOLS_ENABLED
+		if (cmdline_tool) {
+			window_flags |= DisplayServerEnums::WINDOW_FLAG_NO_FOCUS_BIT;
+		}
 		if ((project_manager || editor) && init_expand_to_title) {
 			window_flags |= DisplayServerEnums::WINDOW_FLAG_EXTEND_TO_TITLE_BIT;
 		}
@@ -3515,9 +3518,7 @@ Error Main::setup2(bool p_show_boot_logo) {
 	}
 
 	if (OS::get_singleton()->_separate_thread_render) {
-		WARN_PRINT("The separate rendering thread feature is experimental. Feel free to try it since it will eventually become a stable feature.\n"
-				   "However, bear in mind that at the moment it can lead to project crashes or instability.\n"
-				   "So, unless you want to test the engine, set the \"rendering/driver/threads/thread_model\" project setting to 'Safe'.");
+		print_verbose("Separate rendering thread enabled (rendering/driver/threads/thread_model = Separate).");
 	}
 
 	/* Initialize Pen Tablet Driver */

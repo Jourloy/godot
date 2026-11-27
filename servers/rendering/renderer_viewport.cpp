@@ -195,6 +195,7 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 			}
 
 			RSE::ViewportMSAA msaa_3d = p_viewport->msaa_3d;
+			RSE::ViewportScreenSpaceAA screen_space_aa = p_viewport->screen_space_aa;
 
 			// If MetalFX Temporal upscaling is supported, verify limits.
 			if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL) {
@@ -203,9 +204,6 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 				if ((double)scaling_3d_scale < min_scale || (double)scaling_3d_scale > max_scale) {
 					scaling_3d_mode = RSE::VIEWPORT_SCALING_3D_MODE_FSR2;
 					WARN_PRINT_ONCE(vformat("MetalFX temporal upscaling scale is outside limits; scale must be between %f and %f. Falling back to FSR 2 3D resolution scaling.", min_scale, max_scale));
-				} else if (msaa_3d != RSE::VIEWPORT_MSAA_DISABLED) {
-					WARN_PRINT_ONCE("MetalFX temporal upscaling does not support 3D MSAA. Disabling 3D MSAA internally.");
-					msaa_3d = RSE::VIEWPORT_MSAA_DISABLED;
 				}
 			}
 
@@ -228,11 +226,19 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 				scaling_type = RSE::scaling_3d_mode_type(scaling_3d_mode);
 			}
 
-			if (use_taa && scaling_type == RSE::VIEWPORT_SCALING_3D_TYPE_TEMPORAL) {
-				// Temporal upscalers can't be used with TAA.
-				// Turn it off and prefer using the temporal upscaler.
-				WARN_PRINT_ONCE("FSR 2/3, DLSS or MetalFX Temporal is not compatible with TAA. Disabling TAA internally.");
-				use_taa = false;
+			if (scaling_type == RSE::VIEWPORT_SCALING_3D_TYPE_TEMPORAL) {
+				// Temporal upscalers jitter the camera per frame and perform their own temporal anti-aliasing:
+				// 3D MSAA smears subpixel jitter before reconstruction (and wastes GPU/VRAM), TAA conflicts with it,
+				// and post-AA blurs the reconstructed output.
+				if (msaa_3d != RSE::VIEWPORT_MSAA_DISABLED) {
+					msaa_3d = RSE::VIEWPORT_MSAA_DISABLED;
+				}
+				if (screen_space_aa != RSE::VIEWPORT_SCREEN_SPACE_AA_DISABLED) {
+					screen_space_aa = RSE::VIEWPORT_SCREEN_SPACE_AA_DISABLED;
+				}
+				if (use_taa) {
+					use_taa = false;
+				}
 			}
 
 			int target_width;
@@ -303,7 +309,7 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 			rb_config.set_view_count(p_viewport->view_count);
 			rb_config.set_scaling_3d_mode(scaling_3d_mode);
 			rb_config.set_msaa_3d(msaa_3d);
-			rb_config.set_screen_space_aa(p_viewport->screen_space_aa);
+			rb_config.set_screen_space_aa(screen_space_aa);
 			rb_config.set_fsr_sharpness(p_viewport->fsr_sharpness);
 			rb_config.set_fsr_auto_generate_reactive(p_viewport->fsr_auto_generate_reactive);
 			rb_config.set_texture_mipmap_bias(texture_mipmap_bias);

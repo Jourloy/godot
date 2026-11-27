@@ -99,6 +99,7 @@ public:
 
 	void *create(RDD::CommandBufferID p_command_buffer, const CreateParams &p_params) override {
 		const CommandBufferInfo *cmd_buf_info = (const CommandBufferInfo *)p_command_buffer.id;
+		RendererRD::DLSSNGXInfo::apply_preset_hints(parameters);
 		NVSDK_NGX_DLSS_Create_Params create_params = RendererRD::DLSSNGXInfo::create_params(p_params.input_size, p_params.output_size);
 		NVSDK_NGX_Handle *handle = nullptr;
 		NVSDK_NGX_Result result = NGX_VULKAN_CREATE_DLSS_EXT1(driver->vk_device, cmd_buf_info->vk_command_buffer, 1, 1, &handle, parameters, &create_params);
@@ -115,6 +116,7 @@ public:
 		NVSDK_NGX_Resource_VK color = resource(p_params.color, p_params.input_size, false);
 		NVSDK_NGX_Resource_VK depth = resource(p_params.depth, p_params.input_size, false);
 		NVSDK_NGX_Resource_VK motion = resource(p_params.motion, p_params.input_size, false);
+		NVSDK_NGX_Resource_VK reactive = {};
 		NVSDK_NGX_Resource_VK output = resource(p_params.output, p_params.output_size, true);
 
 		NVSDK_NGX_VK_DLSS_Eval_Params eval = {};
@@ -122,6 +124,10 @@ public:
 		eval.Feature.pInOutput = &output;
 		eval.pInDepth = &depth;
 		eval.pInMotionVectors = &motion;
+		if (p_params.reactive.id != 0) {
+			reactive = resource(p_params.reactive, p_params.input_size, false);
+			eval.pInBiasCurrentColorMask = &reactive;
+		}
 		eval.InJitterOffsetX = p_params.jitter.x;
 		eval.InJitterOffsetY = p_params.jitter.y;
 		eval.InRenderSubrectDimensions.Width = p_params.input_size.width;

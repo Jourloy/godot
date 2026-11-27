@@ -121,6 +121,10 @@ public:
 			RendererRD::SSEffects::SSRRenderBuffers ssr;
 		} ss_effects_data;
 
+		bool has_upscale_history = false;
+		Transform3D last_upscale_cam_transform;
+		Projection last_upscale_cam_projection;
+
 		enum DepthFrameBufferType {
 			DEPTH_FB,
 			DEPTH_FB_ROUGHNESS,

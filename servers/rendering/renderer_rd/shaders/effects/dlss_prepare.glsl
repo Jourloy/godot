@@ -14,6 +14,11 @@ layout(set = 0, binding = 0) uniform sampler2D source_velocity;
 layout(set = 0, binding = 1) uniform sampler2D source_depth;
 layout(rg16f, set = 0, binding = 2) uniform restrict writeonly image2D dest_motion;
 layout(r32f, set = 0, binding = 3) uniform restrict writeonly image2D dest_depth;
+#ifdef USE_REACTIVE
+layout(set = 0, binding = 4) uniform sampler2D source_opaque;
+layout(set = 0, binding = 5) uniform sampler2D source_color;
+layout(r8, set = 0, binding = 6) uniform restrict writeonly image2D dest_reactive;
+#endif
 
 layout(push_constant, std430) uniform Params {
 	mat4 reprojection;
@@ -38,4 +43,13 @@ void main() {
 
 	imageStore(dest_motion, pos, vec4(velocity * params.size, 0.0, 0.0));
 	imageStore(dest_depth, pos, vec4(depth, 0.0, 0.0, 0.0));
+#ifdef USE_REACTIVE
+	vec3 pre_alpha = max(texelFetch(source_opaque, pos, 0).rgb, vec3(0.0));
+	vec3 post_alpha = max(texelFetch(source_color, pos, 0).rgb, vec3(0.0));
+	pre_alpha /= (1.0 + max(pre_alpha.r, max(pre_alpha.g, pre_alpha.b)));
+	post_alpha /= (1.0 + max(post_alpha.r, max(post_alpha.g, post_alpha.b)));
+	vec3 delta = abs(post_alpha - pre_alpha);
+	float reactive = clamp(max(delta.r, max(delta.g, delta.b)) * 0.9, 0.0, 1.0);
+	imageStore(dest_reactive, pos, vec4(reactive, 0.0, 0.0, 0.0));
+#endif
 }

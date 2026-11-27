@@ -165,6 +165,8 @@ void RenderForwardClustered::RenderBufferDataForwardClustered::free_data() {
 	if (!render_sdfgi_uniform_set.is_null() && RD::get_singleton()->uniform_set_is_valid(render_sdfgi_uniform_set)) {
 		RD::get_singleton()->free_rid(render_sdfgi_uniform_set);
 	}
+
+	has_upscale_history = false;
 }
 
 void RenderForwardClustered::RenderBufferDataForwardClustered::configure(RenderSceneBuffersRD *p_render_buffers) {
@@ -2445,9 +2447,9 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 	}
 
 	// Prepare opaque-only texture for reactive mask generation if needed.
-	if (rb->get_fsr_auto_generate_reactive()) {
+	if (using_upscaling && rb->get_fsr_auto_generate_reactive()) {
 		rb->ensure_opaque_only_color_texture();
-		RD::get_singleton()->draw_command_begin_label("Copy Opaque-only Color for FSR");
+		RD::get_singleton()->draw_command_begin_label("Copy Opaque-only Color for Temporal Upscaler");
 		Size2i copy_size = rb->get_internal_size();
 		copy_effects->copy_to_rect(rb->get_internal_texture(), rb->get_opaque_only_color_texture(), Rect2i(0, 0, copy_size.width, copy_size.height));
 		RD::get_singleton()->draw_command_end_label();
@@ -2504,6 +2506,22 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 	}
 
 	if (rb_data.is_valid() && (using_upscaling || using_taa)) {
+		bool camera_cut = !rb_data->has_upscale_history;
+		if (rb_data->has_upscale_history) {
+			const Transform3D &last_xform = rb_data->last_upscale_cam_transform;
+			const Transform3D &cur_xform = p_render_data->scene_data->cam_transform;
+			const Projection &last_proj = rb_data->last_upscale_cam_projection;
+			const Projection &cur_proj = p_render_data->scene_data->cam_projection;
+			const Vector3 last_fwd = last_xform.basis.get_column(2).normalized();
+			const Vector3 cur_fwd = cur_xform.basis.get_column(2).normalized();
+			if (last_xform.origin.distance_squared_to(cur_xform.origin) > 16.0f || last_fwd.dot(cur_fwd) < 0.7f || Math::abs(last_proj.columns[1][1] - cur_proj.columns[1][1]) > 0.25f) {
+				camera_cut = true;
+			}
+		}
+		rb_data->has_upscale_history = true;
+		rb_data->last_upscale_cam_transform = p_render_data->scene_data->cam_transform;
+		rb_data->last_upscale_cam_projection = p_render_data->scene_data->cam_projection;
+
 		if (scale_type == SCALE_FSR2) {
 			rb_data->ensure_fsr2(fsr2_effect);
 
@@ -2540,7 +2558,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 				params.fovy = fovy;
 				params.jitter = jitter;
 				params.delta_time = float(time_step);
-				params.reset_accumulation = false; // FIXME: The engine does not provide a way to reset the accumulation.
+				params.reset_accumulation = camera_cut;
 
 				Projection correction;
 				correction.set_depth_correction(true, true, false);
@@ -2591,7 +2609,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 				params.fovy = fovy;
 				params.jitter = jitter;
 				params.delta_time = float(time_step);
-				params.reset_accumulation = false; // FIXME: The engine does not provide a way to reset the accumulation.
+				params.reset_accumulation = camera_cut;
 
 				Projection correction;
 				correction.set_depth_correction(true, true, false);
@@ -2616,11 +2634,15 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 			for (uint32_t v = 0; v < rb->get_view_count(); v++) {
 				RendererRD::DLSSEffect::Parameters params;
 				params.color = rb->get_internal_texture(v);
+				if (rb->get_fsr_auto_generate_reactive()) {
+					params.opaque_only = rb->get_opaque_only_color_texture(v);
+				}
 				params.depth = rb->get_depth_texture(v);
 				params.velocity = rb->get_velocity_buffer(false, v);
 				params.output = rb->get_upscaled_texture(v);
 				params.internal_size = rb->get_internal_size();
 				params.jitter = p_render_data->scene_data->taa_jitter * Vector2(rb->get_internal_size()) * 0.5f;
+				params.reset = camera_cut;
 
 				Projection correction;
 				correction.set_depth_correction(true, true, false);
@@ -2658,7 +2680,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 				params.exposure = exposure;
 				params.dst = rb->get_upscaled_texture(v);
 				params.jitter_offset = jitter;
-				params.reset = reset;
+				params.reset = reset || camera_cut;
 
 				mfx_temporal_effect->process(rb_data->get_mfx_temporal_context(), params);
 			}

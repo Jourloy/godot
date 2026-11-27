@@ -127,6 +127,20 @@ public:
 		return params;
 	}
 
+	static void apply_preset_hints(NVSDK_NGX_Parameter *p_params) {
+		if (!p_params) {
+			return;
+		}
+		// DLSS 4's transformer model (Preset K) across the standard quality modes; Preset L for Ultra Performance.
+		const unsigned int preset_k = NVSDK_NGX_DLSS_Hint_Render_Preset_K;
+		NVSDK_NGX_Parameter_SetUI(p_params, NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_DLAA, preset_k);
+		NVSDK_NGX_Parameter_SetUI(p_params, NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_UltraQuality, preset_k);
+		NVSDK_NGX_Parameter_SetUI(p_params, NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Quality, preset_k);
+		NVSDK_NGX_Parameter_SetUI(p_params, NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Balanced, preset_k);
+		NVSDK_NGX_Parameter_SetUI(p_params, NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Performance, preset_k);
+		NVSDK_NGX_Parameter_SetUI(p_params, NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_UltraPerformance, NVSDK_NGX_DLSS_Hint_Render_Preset_L);
+	}
+
 	static String result_text(NVSDK_NGX_Result p_result) {
 		return vformat("0x%08x", (uint32_t)p_result);
 	}
