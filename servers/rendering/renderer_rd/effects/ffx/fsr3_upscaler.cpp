@@ -114,11 +114,12 @@ FSR3UpscalerEffect::FSR3UpscalerEffect() {
 	}
 
 	{
+		// ffx_fsr3upscaler_luma_pyramid.h and ffx_fsr3upscaler_shading_change_pyramid.h leave
+		// SpdLoadSourceImageH / SpdLoadH / SpdStoreH as empty stubs under FFX_HALF=1, so keep SPD on FP32 (like fsr2.cpp).
 		FFXCommon::Pass &pass = device.passes[FFX_FSR3UPSCALER_PASS_LUMA_PYRAMID];
 		pass.shader = &shaders.luma_pyramid;
-		pass.shader->initialize(modes_with_fp16, general_defines);
+		pass.shader->initialize(modes_single, general_defines);
 		pass.shader_version = pass.shader->version_create();
-		pass.shader_variant = capabilities.fp16Supported ? 1 : 0;
 
 		pass.sampled_texture_bindings = {
 			FfxResourceBinding{ 0, 0, 0, L"r_current_luma" },
@@ -146,9 +147,8 @@ FSR3UpscalerEffect::FSR3UpscalerEffect() {
 	{
 		FFXCommon::Pass &pass = device.passes[FFX_FSR3UPSCALER_PASS_SHADING_CHANGE_PYRAMID];
 		pass.shader = &shaders.shading_change_pyramid;
-		pass.shader->initialize(modes_with_fp16, general_defines);
+		pass.shader->initialize(modes_single, general_defines);
 		pass.shader_version = pass.shader->version_create();
-		pass.shader_variant = capabilities.fp16Supported ? 1 : 0;
 
 		pass.sampled_texture_bindings = {
 			FfxResourceBinding{ 0, 0, 0, L"r_current_luma" },
@@ -253,9 +253,9 @@ FSR3UpscalerEffect::FSR3UpscalerEffect() {
 	{
 		Vector<String> accumulate_modes_with_fp16;
 		accumulate_modes_with_fp16.push_back("\n");
-		accumulate_modes_with_fp16.push_back("\n#define FFX_FSR2_OPTION_APPLY_SHARPENING 1\n");
+		accumulate_modes_with_fp16.push_back("\n#define FFX_FSR3UPSCALER_OPTION_APPLY_SHARPENING 1\n");
 		accumulate_modes_with_fp16.push_back("\n#define FFX_HALF 1\n");
-		accumulate_modes_with_fp16.push_back("\n#define FFX_HALF 1\n#define FFX_FSR2_OPTION_APPLY_SHARPENING 1\n");
+		accumulate_modes_with_fp16.push_back("\n#define FFX_HALF 1\n#define FFX_FSR3UPSCALER_OPTION_APPLY_SHARPENING 1\n");
 
 		// Workaround: Disable FP16 path for the accumulate pass on NVIDIA due to reduced occupancy and high VRAM throughput.
 		const bool fp16_path_supported = RD::get_singleton()->get_device_vendor_name() != "NVIDIA";

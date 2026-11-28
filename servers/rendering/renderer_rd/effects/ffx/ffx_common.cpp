@@ -257,6 +257,9 @@ static FfxErrorCode create_resource_rd(FfxInterface *p_backend_interface, const 
 	texture_format.texture_type = FFXCommon::ffx_resource_type_to_rd_texture_type(res_desc.type);
 	texture_format.format = FFXCommon::ffx_surface_format_to_rd_format(res_desc.format);
 	texture_format.usage_bits = ffx_usage_to_rd_usage_flags(p_create_resource_description->resourceDescription.usage);
+	if ((res_desc.usage & FFX_RESOURCE_USAGE_UAV) && res_desc.format == FFX_SURFACE_FORMAT_R32_UINT && rd->has_feature(RD::SUPPORTS_IMAGE_ATOMIC_32_BIT)) {
+		texture_format.usage_bits |= RD::TEXTURE_USAGE_STORAGE_ATOMIC_BIT;
+	}
 	texture_format.width = res_desc.width;
 	texture_format.height = res_desc.height;
 	texture_format.depth = res_desc.depth;
@@ -489,8 +492,6 @@ static FfxErrorCode execute_gpu_job_compute_rd(FFXCommon::Scratch &p_scratch, co
 		RID buffer_rid = p_scratch.ubo_ring_buffer[p_scratch.ubo_ring_buffer_index];
 		p_scratch.ubo_ring_buffer_index = (p_scratch.ubo_ring_buffer_index + 1) % FFX_UBO_RING_BUFFER_SIZE;
 
-		RD::get_singleton()->buffer_update(buffer_rid, 0, p_job.cbs[i].num32BitEntries * sizeof(uint32_t), p_job.cbs[i].data);
-
 		RD::Uniform buffer_uniform(RD::UNIFORM_TYPE_UNIFORM_BUFFER, p_job.pipeline.constantBufferBindings[i].slotIndex, buffer_rid);
 		compute_uniforms.push_back(buffer_uniform);
 	}
@@ -524,8 +525,22 @@ static FfxErrorCode execute_gpu_jobs_rd(FfxInterface *p_backend_interface, FfxCo
 	// Each dispatch (a frame) starts at its own slice of the ring, so a job gets the same constant buffer every few frames and the
 	// uniform sets cached with it are reused. Walking on round the whole ring made a new set for nearly every job, until D3D12's
 	// fixed descriptor heap ran out.
+	// Stage all UBO uploads before dispatching compute passes so Metal encodes one BlitCommandEncoder instead of ping-ponging
+	// Blit <-> Compute encoders on every FFX pass.
 	const uint32_t ring_slice = FFX_UBO_RING_BUFFER_SIZE / FFX_MAX_QUEUED_FRAMES;
-	scratch.ubo_ring_buffer_index = (scratch.ubo_frame++ % FFX_MAX_QUEUED_FRAMES) * ring_slice;
+	const uint32_t base_ubo_index = (scratch.ubo_frame++ % FFX_MAX_QUEUED_FRAMES) * ring_slice;
+	uint32_t stage_ubo_index = base_ubo_index;
+	for (const FfxGpuJobDescription &job : scratch.gpu_jobs) {
+		if (job.jobType == FFX_GPU_JOB_COMPUTE) {
+			const FfxComputeJobDescription &compute_job = job.computeJobDescriptor;
+			for (uint32_t i = 0; i < compute_job.pipeline.constCount; i++) {
+				RID buffer_rid = scratch.ubo_ring_buffer[stage_ubo_index];
+				stage_ubo_index = (stage_ubo_index + 1) % FFX_UBO_RING_BUFFER_SIZE;
+				RD::get_singleton()->buffer_update(buffer_rid, 0, compute_job.cbs[i].num32BitEntries * sizeof(uint32_t), compute_job.cbs[i].data);
+			}
+		}
+	}
+	scratch.ubo_ring_buffer_index = base_ubo_index;
 
 	FfxErrorCode error_code = FFX_OK;
 	for (const FfxGpuJobDescription &job : scratch.gpu_jobs) {

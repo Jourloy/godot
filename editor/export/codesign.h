@@ -299,7 +299,7 @@ private:
 
 public:
 	CodeSignCodeDirectory();
-	CodeSignCodeDirectory(uint8_t p_hash_size, uint8_t p_hash_type, bool p_main, const CharString &p_id, const CharString &p_team_id, uint32_t p_page_size, uint64_t p_exe_limit, uint64_t p_code_limit);
+	CodeSignCodeDirectory(uint8_t p_hash_size, uint8_t p_hash_type, bool p_main, const CharString &p_id, const CharString &p_team_id, uint32_t p_page_size, uint64_t p_exe_limit, uint64_t p_code_limit, bool p_use_hardened_runtime = true);
 
 	int32_t get_page_count();
 	int32_t get_page_remainder();

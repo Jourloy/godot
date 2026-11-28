@@ -2117,7 +2117,9 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 		bool sandbox = p_preset->get("codesign/entitlements/app_sandbox/enabled");
 		String ent_path = p_preset->get("codesign/entitlements/custom_file");
 		String hlp_ent_path = sandbox ? EditorPaths::get_singleton()->get_temp_dir().path_join(pkg_name + "_helper.entitlements") : ent_path;
-		if (sign_enabled && (ent_path.is_empty())) {
+		// Ad-hoc signatures without Hardened Runtime or App Sandbox need no JIT/library-validation entitlements (and built-in
+		// DER entitlement serialization breaks AMFI on macOS when .NET entitlements are embedded).
+		if (sign_enabled && ent_path.is_empty() && (!ad_hoc || sandbox)) {
 			ent_path = EditorPaths::get_singleton()->get_temp_dir().path_join(pkg_name + ".entitlements");
 
 			Ref<FileAccess> ent_f = FileAccess::open(ent_path, FileAccess::WRITE);
@@ -2442,7 +2444,7 @@ Error EditorExportPlatformMacOS::export_project(const Ref<EditorExportPreset> &p
 		}
 
 		// Clean up temporary .app dir and generated entitlements.
-		if ((String)(p_preset->get("codesign/entitlements/custom_file")) == "") {
+		if ((String)(p_preset->get("codesign/entitlements/custom_file")) == "" && !ent_path.is_empty()) {
 			tmp_app_dir->remove(ent_path);
 		}
 		if (export_format != "app") {

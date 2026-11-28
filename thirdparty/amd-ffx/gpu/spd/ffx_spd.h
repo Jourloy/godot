@@ -131,6 +131,9 @@ void ffxSpdWorkgroupShuffleBarrier()
 // Only last active workgroup should proceed
 bool SpdExitWorkgroup(FfxUInt32 numWorkGroups, FfxUInt32 localInvocationIndex, FfxUInt32 slice)
 {
+#if defined(FFX_GLSL)
+    memoryBarrierImage();
+#endif
     // global atomic counter
     if (localInvocationIndex == 0)
     {
@@ -138,6 +141,9 @@ bool SpdExitWorkgroup(FfxUInt32 numWorkGroups, FfxUInt32 localInvocationIndex, F
     }
 
     ffxSpdWorkgroupShuffleBarrier();
+#if defined(FFX_GLSL)
+    memoryBarrierImage();
+#endif
     return (SpdGetAtomicCounter() != (numWorkGroups - 1));
 }
 

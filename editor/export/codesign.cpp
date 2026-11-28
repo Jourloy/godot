@@ -919,7 +919,7 @@ CodeSignCodeDirectory::CodeSignCodeDirectory() {
 	blob.append_array({ 0x00, 0x00, 0x00, 0x00 }); // Size (8 bytes).
 }
 
-CodeSignCodeDirectory::CodeSignCodeDirectory(uint8_t p_hash_size, uint8_t p_hash_type, bool p_main, const CharString &p_id, const CharString &p_team_id, uint32_t p_page_size, uint64_t p_exe_limit, uint64_t p_code_limit) {
+CodeSignCodeDirectory::CodeSignCodeDirectory(uint8_t p_hash_size, uint8_t p_hash_type, bool p_main, const CharString &p_id, const CharString &p_team_id, uint32_t p_page_size, uint64_t p_exe_limit, uint64_t p_code_limit, bool p_use_hardened_runtime) {
 	pages = p_code_limit / (uint64_t(1) << p_page_size);
 	remain = p_code_limit % (uint64_t(1) << p_page_size);
 	code_slots = pages + (remain > 0 ? 1 : 0);
@@ -940,7 +940,7 @@ CodeSignCodeDirectory::CodeSignCodeDirectory(uint8_t p_hash_size, uint8_t p_hash
 
 	// Version and options.
 	cd->version = BSWAP32(0x20500);
-	cd->flags = BSWAP32(SIGNATURE_ADHOC | SIGNATURE_RUNTIME);
+	cd->flags = BSWAP32(SIGNATURE_ADHOC | (p_use_hardened_runtime ? SIGNATURE_RUNTIME : 0));
 	cd->special_slots = BSWAP32(special_slots);
 	cd->code_slots = BSWAP32(code_slots);
 	if (is_64_cl) {
@@ -1389,8 +1389,8 @@ Error CodeSign::_codesign_file(bool p_use_hardened_runtime, bool p_force, const 
 		print_verbose(vformat("CodeSign: Signing executable for cputype: %d ...", mh.get_cputype()));
 
 		print_verbose("CodeSign: Generating CodeDirectory...");
-		Ref<CodeSignCodeDirectory> cd1 = memnew(CodeSignCodeDirectory(0x14, 0x01, true, uuid_str, team_id.utf8(), 12, mh.get_exe_limit(), mh.get_code_limit()));
-		Ref<CodeSignCodeDirectory> cd2 = memnew(CodeSignCodeDirectory(0x20, 0x02, true, uuid_str, team_id.utf8(), 12, mh.get_exe_limit(), mh.get_code_limit()));
+		Ref<CodeSignCodeDirectory> cd1 = memnew(CodeSignCodeDirectory(0x14, 0x01, true, uuid_str, team_id.utf8(), 12, mh.get_exe_limit(), mh.get_code_limit(), p_use_hardened_runtime));
+		Ref<CodeSignCodeDirectory> cd2 = memnew(CodeSignCodeDirectory(0x20, 0x02, true, uuid_str, team_id.utf8(), 12, mh.get_exe_limit(), mh.get_code_limit(), p_use_hardened_runtime));
 		print_verbose("CodeSign: Calculating special slot hashes...");
 		if (info_hash2.size() == 0x20) {
 			cd2->set_hash_in_slot(info_hash2, CodeSignCodeDirectory::SLOT_INFO_PLIST);

@@ -2446,8 +2446,8 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
 		_process_compositor_effects(RSE::COMPOSITOR_EFFECT_CALLBACK_TYPE_PRE_TRANSPARENT, p_render_data);
 	}
 
-	// Prepare opaque-only texture for reactive mask generation if needed.
-	if (using_upscaling && rb->get_fsr_auto_generate_reactive()) {
+	// Prepare opaque-only texture for reactive mask generation if needed (MetalFX Temporal does not use it).
+	if (using_upscaling && scale_type != SCALE_MFX && rb->get_fsr_auto_generate_reactive()) {
 		rb->ensure_opaque_only_color_texture();
 		RD::get_singleton()->draw_command_begin_label("Copy Opaque-only Color for Temporal Upscaler");
 		Size2i copy_size = rb->get_internal_size();
