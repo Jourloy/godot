@@ -223,9 +223,45 @@ public:
 		return RSG::texture_storage->texture_create_from_native_handle(p_type, p_format, p_native_handle, p_width, p_height, p_depth, p_layers, p_layered_type);
 	}
 
+	// The render thread reads an image passed to it when it gets to the command, a frame later: it gets a snapshot
+	// (sharing the pixels till the caller writes to its image again: copy on write), so a caller that reuses its image
+	// (the font cache's glyph pages, written to as glyphs come) can't race it ("p_image is empty", an upload lost).
+	static Ref<Image> _image_snapshot(const Ref<Image> &p_image) {
+		if (p_image.is_null()) {
+			return p_image;
+		}
+		Ref<Image> snapshot;
+		snapshot.instantiate();
+		snapshot->copy_internals_from(p_image);
+		return snapshot;
+	}
+
+	virtual void texture_2d_update(RID p_texture, const Ref<Image> &p_image, int p_layer = 0) override {
+		WRITE_ACTION
+		if (ASYNC_COND_PUSH) {
+			command_queue.push(server_name, &ServerName::texture_2d_update, p_texture, _image_snapshot(p_image), p_layer);
+		} else {
+			command_queue.flush_if_pending();
+			server_name->texture_2d_update(p_texture, p_image, p_layer);
+		}
+	}
+
+	virtual void texture_3d_update(RID p_texture, const Vector<Ref<Image>> &p_data) override {
+		WRITE_ACTION
+		if (ASYNC_COND_PUSH) {
+			Vector<Ref<Image>> snapshots;
+			snapshots.resize(p_data.size());
+			for (int i = 0; i < p_data.size(); i++) {
+				snapshots.write[i] = _image_snapshot(p_data[i]);
+			}
+			command_queue.push(server_name, &ServerName::texture_3d_update, p_texture, snapshots);
+		} else {
+			command_queue.flush_if_pending();
+			server_name->texture_3d_update(p_texture, p_data);
+		}
+	}
+
 	//these go through command queue if they are in another thread
-	FUNC3(texture_2d_update, RID, const Ref<Image> &, int)
-	FUNC2(texture_3d_update, RID, const Vector<Ref<Image>> &)
 	FUNC4(texture_external_update, RID, int, int, uint64_t)
 	FUNC2(texture_proxy_update, RID, RID)
 
