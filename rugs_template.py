@@ -1,6 +1,7 @@
 # RUGS! export template profile (`scons profile=rugs_template.py ...`).
 # Strips engine modules unused at runtime by RUGS! while keeping core renderer shader
 # feature flags identical to the editor so Shader Baker containers match 1:1.
+# The raycast module stays: it is occlusion culling (Embree), which the town's occluders need.
 
 module_camera_enabled = "no"
 module_csg_enabled = "no"
@@ -16,7 +17,6 @@ module_mobile_vr_enabled = "no"
 module_navigation_2d_enabled = "no"
 module_navigation_3d_enabled = "no"
 module_openxr_enabled = "no"
-module_raycast_enabled = "no"
 module_upnp_enabled = "no"
 module_vhacd_enabled = "no"
 module_visual_shader_enabled = "no"
