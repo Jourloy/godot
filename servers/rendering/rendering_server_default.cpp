@@ -297,6 +297,13 @@ void RenderingServerDefault::finish() {
 			server_task_id = WorkerThreadPool::INVALID_TASK_ID;
 		}
 		server_thread = Thread::MAIN_ID;
+
+		RenderingDevice *rd = RenderingDevice::get_singleton();
+		if (rd) {
+			// The main RD is finalized on the main thread with the display server, once the render thread is gone.
+			// Without this its finalize() fails the render thread check: nothing freed and the pipeline cache never saved.
+			rd->make_current();
+		}
 	} else {
 		_finish();
 	}
