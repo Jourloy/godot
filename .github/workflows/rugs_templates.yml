@@ -95,7 +95,7 @@ jobs:
           path: out/*
 
   macos:
-    runs-on: macos-26
+    runs-on: macos-latest
     name: macOS ${{ matrix.target }}
     timeout-minutes: 240
     strategy:
