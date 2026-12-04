@@ -100,6 +100,8 @@ jobs:
     timeout-minutes: 240
     strategy:
       fail-fast: false
+      # Two macOS jobs at once: one of them is never picked up by a hosted runner.
+      max-parallel: 1
       matrix:
         include:
           - target: template_debug
